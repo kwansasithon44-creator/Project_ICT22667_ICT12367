@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>จองคิวซักผ้า | ร้านสะดวกซักรีด</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    <style>
+        body { background: linear-gradient(135deg, #e0c3fc 0%, #8ec5fc 100%); font-family: 'Prompt', sans-serif; min-height: 100vh; padding: 30px 15px; }
+        .main-container { max-width: 1200px; margin: 0 auto; }
+        .glass-card { background: rgba(255, 255, 255, 0.95); border-radius: 20px; box-shadow: 0 15px 35px rgba(0,0,0,0.1); padding: 30px; border: 1px solid rgba(255, 255, 255, 0.5); height: 100%; }
+        .section-title { color: #4facfe; font-weight: 600; margin-bottom: 25px; display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #e9ecef; padding-bottom: 15px; }
+        .form-label { font-weight: 500; color: #495057; margin-top: 15px; }
+        .form-control, .form-select { border-radius: 10px; padding: 12px 15px; border: 1px solid #ced4da; }
+        .summary-box { background: linear-gradient(135deg, #fdfbfb 0%, #ebedee 100%); border-radius: 15px; padding: 20px; margin-top: 25px; text-align: center; border: 1px dashed #adb5bd; }
+        .total-amount { font-size: 3rem; color: #4facfe; font-weight: bold; line-height: 1; margin: 10px 0; }
+        .btn-submit { background: linear-gradient(to right, #4facfe 0%, #00f2fe 100%); border: none; border-radius: 10px; padding: 15px; font-size: 1.1rem; font-weight: 500; transition: all 0.3s ease; margin-top: 20px; color: white; }
+        .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(79, 172, 254, 0.4); }
+        
+        /* Grid รายการผ้า */
+        .service-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 20px; }
+        .item-card { background: #f8fbff; border: 1px solid rgba(79, 172, 254, 0.25); border-radius: 24px; padding: 24px 18px 22px; text-align: center; transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease; }
+        .item-card:hover { transform: translateY(-6px); box-shadow: 0 18px 35px rgba(79, 172, 254, 0.14); border-color: #4facfe; }
+        .item-icon, .item-img { width: 108px; height: 108px; margin: 0 auto 16px; border-radius: 26px; display: flex; align-items: center; justify-content: center; background: linear-gradient(180deg, rgba(79, 172, 254, 0.18), rgba(79, 172, 254, 0.02)); }
+        .item-icon span { font-size: 46px; line-height: 1; }
+        .item-icon.shirt span { background: #ffffff; border-radius: 50%; padding: 10px; box-shadow: inset 0 0 0 2px rgba(79, 172, 254, 0.3); }
+        .item-icon.curtain { background: linear-gradient(180deg, rgba(255, 209, 102, 0.18), rgba(255, 209, 102, 0.02)); }
+        .item-icon.curtain span { font-size: 48px; }
+        .item-name { font-weight: 600; color: #23374d; margin-bottom: 8px; font-size: 1rem; }
+        .item-price { color: #ff6b81; font-weight: 700; margin-bottom: 16px; font-size: 1.05rem; }
+        
+        /* ปุ่มเพิ่ม-ลดจำนวน */
+        .qty-controls { display: flex; align-items: center; justify-content: center; gap: 10px; background: #eaf5ff; border-radius: 999px; padding: 10px 12px; }
+        .btn-qty { background: #ffffff; color: #4facfe; border: 1px solid rgba(79, 172, 254, 0.35); width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; transition: all 0.2s ease; }
+        .btn-qty:hover { background: #4facfe; color: #ffffff; border-color: #4facfe; }
+        .qty-num { font-size: 1rem; font-weight: 700; min-width: 24px; color: #23374d; }
+        
+        .payment-btn { transition: all 0.2s ease; border-width: 2px; }
+    </style>
+</head>
+<body>
+<div class="container-fluid main-container">
+    <form id="bookingForm" method="POST">
+        {% csrf_token %}
+        <div class="row g-4">
+            <div class="col-lg-4 order-lg-1 order-2">
+                <div class="glass-card">
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <h4 class="section-title mb-0"><i class="fa-solid fa-file-signature"></i> ข้อมูลการจอง</h4>
+                        <a href="/logout/" class="btn btn-outline-danger btn-sm">
+                            <i class="fa-solid fa-right-from-bracket"></i> ออกจากระบบ
+                        </a>
+                    </div>
+                    
+                    <label class="form-label">ชื่อผู้รับบริการ</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-solid fa-user text-muted"></i></span>
+                        <input type="text" name="name" class="form-control" value="{{ request.user.username }}" required>
+                    </div>
+
+                    <label class="form-label">เบอร์โทรศัพท์</label>
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fa-solid fa-phone text-muted"></i></span>
+                        <input type="tel" name="phone" class="form-control" placeholder="08x-xxx-xxxx" required>
+                    </div>
+
+                    <div style="background: #fff9db; border: 1px solid #fab005; border-radius: 12px; padding: 12px; margin-top: 15px;">
+                        <div class="small text-muted fw-bold"><i class="fa-solid fa-coins text-warning"></i> คะแนนปัจจุบัน</div>
+                        <div class="fw-bold fs-5 text-dark"><span id="sidebar-points">{{ user_points }}</span> พ้อยท์</div>
+                    </div>
+
+                    <label class="form-label">วันที่นัดรับผ้า</label>
+                    <input type="date" id="pickup_date" name="pickup_date" class="form-control" required>
+
+                    <label class="form-label">เวลาที่สะดวก</label>
+                    <select name="times" class="form-select">
+                        <option>10:00 น.</option><option>12:00 น.</option>
+                        <option>14:00 น.</option><option>16:00 น.</option>
+                    </select>
+
+                    <div class="summary-box">
+                        <h6 class="text-muted mb-2">ราคารวมเบื้องต้น</h6>
+                        <div class="total-amount"><span id="grand-total">0</span></div>
+                        <h5 class="text-dark">บาท</h5>
+                    </div>
+
+                    <input type="hidden" name="cart_data" id="cart_data" value="{}">
+                    <input type="hidden" name="payment_method" id="payment_method" value="cash">
+                    <input type="hidden" name="used_points" id="used_points" value="0">
+
+                    <button type="submit" class="btn btn-submit w-100 shadow-sm mt-3">
+                        <i class="fa-solid fa-check-circle me-1"></i> ยืนยันการจอง
+                    </button>
+                    <div id="orderSuccess" class="alert alert-success d-none mt-3" role="alert"></div>
+                </div>
+            </div>
+
+            <div class="col-lg-8 order-lg-2 order-1">
+                <div class="glass-card">
+                    <h4 class="section-title"><i class="fa-solid fa-basket-shopping"></i> เลือกรายการเสื้อผ้า</h4>
+                    <div class="service-grid">
+                                                <!-- ผ้าทั่วไป (เหมา) -->
+                                                <div class="item-card">
+                                                    <div class="item-icon"><span>🧺</span></div>
+                                                    <div class="item-name">ผ้าทั่วไป (เหมา)</div>
+                                                    <div class="item-price">ซัก 4฿/กรัม / ซักรีด 10฿/กรัม</div>
+                                                    <div class="input-group mt-2">
+                                                        <span class="input-group-text">กรัม</span>
+                                                        <input type="number" min="0" class="form-control" id="qty-general_cloth" placeholder="กรอกน้ำหนัก (กรัม)" onchange="setGramQty('general_cloth')">
+                                                    </div>
+                                                </div>
+                                                <!-- ผ้านวม/ผ้าห่ม -->
+                                                <div class="item-card">
+                                                    <div class="item-icon"><span>🛏️</span></div>
+                                                    <div class="item-name">ผ้านวม / ผ้าห่ม</div>
+                                                    <div class="item-price">ซัก 6฿/กรัม</div>
+                                                    <div class="input-group mt-2">
+                                                        <span class="input-group-text">กรัม</span>
+                                                        <input type="number" min="0" class="form-control" id="qty-blanket" placeholder="กรอกน้ำหนัก (กรัม)" onchange="setGramQty('blanket')">
+                                                    </div>
+                                                </div>
+                        
+                        <div class="item-card">
+                            <div class="item-icon"><span>👚</span></div>
+                            <div class="item-name">เสื้อยืด</div>
+                            <div class="item-price">ซัก 10฿ / ซักรีด 15฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('tshirt', -1)">-</button>
+                                <span class="qty-num" id="qty-tshirt">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('tshirt', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon shirt"><span>👕</span></div>
+                            <div class="item-name">เสื้อเชิ้ต</div>
+                            <div class="item-price">ซัก 15฿ / ซักรีด 20฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('white_shirt', -1)">-</button>
+                                <span class="qty-num" id="qty-white_shirt">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('white_shirt', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon"><span>🧥</span></div>
+                            <div class="item-name">เสื้อโค้ท</div>
+                            <div class="item-price">ซัก 25฿ / ซักรีด 30฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('coat', -1)">-</button>
+                                <span class="qty-num" id="qty-coat">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('coat', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon"><span>🩳</span></div>
+                            <div class="item-name">กางเกงขาสั้น</div>
+                            <div class="item-price">ซัก 10฿ / ซักรีด 15฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('shorts', -1)">-</button>
+                                <span class="qty-num" id="qty-shorts">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('shorts', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon"><span>👖</span></div>
+                            <div class="item-name">กางเกงขายาว</div>
+                            <div class="item-price">ซัก 15฿ / ซักรีด 20฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('jeans', -1)">-</button>
+                                <span class="qty-num" id="qty-jeans">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('jeans', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon"><span>🤵</span></div>
+                            <div class="item-name">ชุดสูท</div>
+                            <div class="item-price">ซัก 150฿ / ซักรีด 180฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('suit', -1)">-</button>
+                                <span class="qty-num" id="qty-suit">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('suit', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon"><span>👗</span></div>
+                            <div class="item-name">ชุดเดรส</div>
+                            <div class="item-price">ซัก 50฿ / ซักรีด 60฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('dress', -1)">-</button>
+                                <span class="qty-num" id="qty-dress">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('dress', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon curtain"><span>🪟</span></div>
+                            <div class="item-name">ผ้าม่าน</div>
+                            <div class="item-price">ซัก 100฿ / ซักรีด 120฿</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('curtain', -1)">-</button>
+                                <span class="qty-num" id="qty-curtain">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('curtain', 1)">+</button>
+                            </div>
+                        </div>
+
+                        <div class="item-card">
+                            <div class="item-icon"><span>🧦</span></div>
+                            <div class="item-name">ถุงเท้า</div>
+                            <div class="item-price">ซัก 5฿ / ซักรีด ฟรี</div>
+                            <div class="qty-controls">
+                                <button type="button" class="btn-qty" onclick="changeQty('socks', -1)">-</button>
+                                <span class="qty-num" id="qty-socks">0</span>
+                                <button type="button" class="btn-qty" onclick="changeQty('socks', 1)">+</button>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content" style="border-radius: 20px;">
+        <div class="modal-header border-0 pb-0">
+          <h5 class="modal-title fw-bold text-dark"><i class="fa-solid fa-wallet text-primary me-2"></i>สรุปยอดและคะแนน</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body pb-4 px-4">
+          
+          <div style="background: #fff9db; border: 1px solid #fab005; border-radius: 12px; padding: 15px; margin-bottom: 20px;">
+              <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                      <div class="small text-muted fw-bold">คะแนนสะสมของคุณ</div>
+                      <div class="fs-5 fw-bold text-dark"><span id="modal-user-points">{{ user_points }}</span> แต้ม</div>
+                  </div>
+                  <div class="form-check form-switch">
+                      <input class="form-check-input" type="checkbox" id="usePointSwitch" onchange="applyPoints()">
+                      <label class="form-check-label fw-bold text-dark" for="usePointSwitch">ใช้แต้มลด</label>
+                  </div>
+              </div>
+              <div class="small text-success mt-2" id="modal-remaining-info"></div>
+          </div>
+
+          <div id="confirm-items-container" class="mb-4"></div>
+
+          <div class="text-center">
+              <p class="text-muted mb-0">ยอดชำระสุทธิ</p>
+              <h1 class="text-primary fw-bold mb-4"><span id="modal-total">0</span> ฿</h1>
+          </div>
+  
+          <div class="d-flex gap-3 justify-content-center mb-4">
+              <button type="button" class="btn btn-outline-primary payment-btn w-50 py-3 rounded-4 active text-white" id="btn-cash" onclick="selectPayment('cash')" style="background-color: #4facfe;">
+                  <i class="fa-solid fa-money-bill-wave fs-2 mb-2"></i><br>จ่ายเงินสด
+              </button>
+              <button type="button" class="btn btn-outline-info payment-btn w-50 py-3 rounded-4" id="btn-qr" onclick="selectPayment('qr')">
+                  <i class="fa-solid fa-qrcode fs-2 mb-2"></i><br>สแกน QR
+              </button>
+          </div>
+  
+          <div id="qr-section" class="d-none mb-4 p-3 bg-light rounded-4 border text-center">
+              <img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAJYAAACWAQMAAAAGz+OhAAAABlBMVEX///8AAABVwtN+AAAACXBIWXMAAA7EAAAOxAGVKw4bAAABV0lEQVRIib2WMZKDMAxFP+OC0kfwTcLFPIEMF4ObcASXFBm0XzJhszsp5aghfikU5JdvAx9qFJESCj8N5W6r3Z1loCtjGTfc4mGrBizJWoI8U7/KZKtGbCy5OUOcRZYopRHT+eU46eP+PlNHZh7kOG/7LT7KmxuO7Kwg/cq+f8qNsdPKZrPQ5060fQO28V3sP4N4RNkw7F9hQfaOUx3FGH9S58+AXV/6SfFkoiL96s9ywiBVbrE64M5q0T/LtYz+8s+P5cT5TcqZa/GZ9sGfUe7jdLzO74A7yzALZn4Vp9M1d5Zww1iQqg4vD5yZScaGwP2aqTPDGcw2P2pd59eeqRs8FTSHNE37BqwGaAmMHmY2ku6bN6vnAk7GXez8mZ1vQSbdPu3bL/Bn9S6AK3N+7we+LP/PnAaMQ9S72cMe8Gf1/hd4wPDFXpnjy04PKAA90K1avsM+1A80W3J9HbAJqQAAAABJRU5ErkJggg==" style="width: 150px;" alt="QR Code">
+          </div>
+  
+          <button type="button" class="btn btn-success w-100 py-3 rounded-3 fw-bold fs-5 shadow-sm" onclick="finalSubmit()">
+            ยืนยันการทำรายการ
+          </button>
+        </div>
+      </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    const itemsData = {
+        'general_cloth': { name: 'ผ้าทั่วไป (เหมา)', wash_price: 4, iron_price: 10, is_gram: true, icon: '🧺' },
+        'blanket': { name: 'ผ้านวม / ผ้าห่ม', wash_price: 6, iron_price: 0, is_gram: true, icon: '🛏️' },
+        'tshirt': { name: 'เสื้อยืด', wash_price: 10, iron_price: 15, icon: '👚' },
+        'white_shirt': { name: 'เสื้อเชิ้ต', wash_price: 15, iron_price: 20, icon: '👕' },
+        'coat': { name: 'เสื้อโค้ท', wash_price: 25, iron_price: 30, icon: '🧥' },
+        'shorts': { name: 'กางเกงขาสั้น', wash_price: 10, iron_price: 15, icon: '🩳' },
+        'jeans': { name: 'กางเกงขายาว', wash_price: 15, iron_price: 20, icon: '👖' },
+        'suit': { name: 'ชุดสูท', wash_price: 150, iron_price: 180, icon: '🤵' },
+        'dress': { name: 'ชุดเดรส', wash_price: 50, iron_price: 60, icon: '👗' },
+        'curtain': { name: 'ผ้าม่าน', wash_price: 100, iron_price: 120, icon: '🪟' },
+        'socks': { name: 'ถุงเท้า', wash_price: 5, iron_price: 5, icon: '🧦' },
+    };
+    const cart = {};
+    const confirmSelection = {};
+    let rawTotal = 0;
+    let confirmTotal = 0;
+    let currentPointsAvailable = parseInt("{{ user_points|default:'0' }}") || 0;
+
+    function changeQty(itemId, amount) {
+        const item = itemsData[itemId];
+        if (!item) return;
+        if (item.is_gram) return; // ไม่ให้ใช้ + - กับผ้าแบบกรัม
+        if (!cart[itemId]) {
+            cart[itemId] = { qty: 0, name: item.name, wash_price: item.wash_price, iron_price: item.iron_price };
+        }
+        let newQty = cart[itemId].qty + amount;
+        if (newQty < 0) newQty = 0;
+        cart[itemId].qty = newQty;
+        document.getElementById('qty-' + itemId).innerText = newQty;
+        updateTotal();
+    }
+
+    function setGramQty(itemId) {
+        const item = itemsData[itemId];
+        if (!item || !item.is_gram) return;
+        const input = document.getElementById('qty-' + itemId);
+        let grams = parseFloat(input.value) || 0;
+        if (!cart[itemId]) {
+            cart[itemId] = { qty: 0, name: item.name, wash_price: item.wash_price, iron_price: item.iron_price, is_gram: true, grams: 0 };
+        }
+        cart[itemId].grams = grams;
+        cart[itemId].qty = grams;
+        updateTotal();
+    }
+
+    function updateTotal() {
+        rawTotal = 0;
+        let activeCart = {};
+        for (let key in cart) {
+            const item = cart[key];
+            if (item.qty > 0) {
+                let itemTotal = 0;
+                if (itemsData[key] && itemsData[key].is_gram) {
+                    itemTotal = (item.grams || 0) * (itemsData[key].wash_price || 0);
+                } else {
+                    itemTotal = item.qty * (item.wash_price || 0);
+                }
+                rawTotal += itemTotal;
+                activeCart[key] = {
+                    qty: item.qty,
+                    name: item.name,
+                    wash_qty: item.qty,
+                    iron_qty: 0,
+                    wash_price: item.wash_price,
+                    iron_price: item.iron_price,
+                    grams: item.grams || undefined
+                };
+            }
+        }
+        document.getElementById('grand-total').innerText = rawTotal.toLocaleString();
+        document.getElementById('cart_data').value = JSON.stringify(activeCart);
+    }
+
+    function buildConfirmModal() {
+        const selectedItems = Object.keys(cart).filter(key => cart[key].qty > 0);
+        if (!selectedItems.length) {
+            alert('กรุณาเลือกรายการผ้าก่อนครับ');
+            return;
+        }
+
+        const container = document.getElementById('confirm-items-container');
+        container.innerHTML = '';
+        confirmTotal = 0;
+        selectedItems.forEach(key => {
+            const item = cart[key];
+            confirmSelection[key] = { wash_qty: item.qty, iron_qty: 0 };
+            const itemTotal = item.qty * item.wash_price;
+            confirmTotal += itemTotal;
+
+            container.insertAdjacentHTML('beforeend', `
+                <div class="p-3 mb-3 bg-white rounded-4 border">
+                    <div class="d-flex justify-content-between align-items-start mb-2">
+                        <div>
+                            <div class="fw-semibold text-dark">${item.name}</div>
+                            <div class="small text-muted">จำนวนทั้งหมด: ${item.qty} ตัว</div>
+                            <div class="small text-muted">ซัก ${item.wash_price}฿ / ซักรีด ${item.iron_price}฿</div>
+                        </div>
+                        <div class="text-end">
+                            <div class="small text-muted">ยอดย่อย</div>
+                            <div class="fw-bold" id="item-total-${key}">${itemTotal.toLocaleString()} ฿</div>
+                        </div>
+                    </div>
+                    <div class="row gy-2">
+                        <div class="col-6">
+                            <div class="small text-dark fw-semibold mb-1">ซัก</div>
+                            <div class="qty-controls justify-content-center">
+                                <button type="button" class="btn-qty" onclick="changeConfirmQty('${key}','wash',-1)">-</button>
+                                <span class="qty-num" id="confirm-${key}-wash">${item.qty}</span>
+                                <button type="button" class="btn-qty" onclick="changeConfirmQty('${key}','wash',1)">+</button>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="small text-dark fw-semibold mb-1">ซักรีด</div>
+                            <div class="qty-controls justify-content-center">
+                                <button type="button" class="btn-qty" onclick="changeConfirmQty('${key}','iron',-1)">-</button>
+                                <span class="qty-num" id="confirm-${key}-iron">0</span>
+                                <button type="button" class="btn-qty" onclick="changeConfirmQty('${key}','iron',1)">+</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `);
+        });
+
+        updateConfirmTotals();
+        const paymentModal = new bootstrap.Modal(document.getElementById('paymentModal'));
+        paymentModal.show();
+    }
+
+    function changeConfirmQty(itemId, type, amount) {
+        const item = cart[itemId];
+        if (!item) return;
+        const total = item.qty;
+        if (!confirmSelection[itemId]) {
+            confirmSelection[itemId] = { wash_qty: total, iron_qty: 0 };
+        }
+
+        let washQty = confirmSelection[itemId].wash_qty;
+        let ironQty = confirmSelection[itemId].iron_qty;
+
+        if (type === 'wash') {
+            washQty += amount;
+            washQty = Math.max(0, Math.min(total, washQty));
+            ironQty = total - washQty;
+        } else {
+            ironQty += amount;
+            ironQty = Math.max(0, Math.min(total, ironQty));
+            washQty = total - ironQty;
+        }
+
+        confirmSelection[itemId].wash_qty = washQty;
+        confirmSelection[itemId].iron_qty = ironQty;
+        document.getElementById(`confirm-${itemId}-wash`).innerText = washQty;
+        document.getElementById(`confirm-${itemId}-iron`).innerText = ironQty;
+        updateConfirmTotals();
+    }
+
+    function updateConfirmTotals() {
+        let activeCart = {};
+        confirmTotal = 0;
+
+        Object.keys(confirmSelection).forEach(key => {
+            const item = cart[key];
+            if (!item || item.qty === 0) return;
+            const washQty = confirmSelection[key].wash_qty || 0;
+            const ironQty = confirmSelection[key].iron_qty || 0;
+            const itemTotal = washQty * item.wash_price + ironQty * item.iron_price;
+            confirmTotal += itemTotal;
+            const itemTotalEl = document.getElementById(`item-total-${key}`);
+            if (itemTotalEl) itemTotalEl.innerText = `${itemTotal.toLocaleString()} ฿`;
+
+            activeCart[key] = {
+                name: item.name,
+                qty: item.qty,
+                wash_qty: washQty,
+                iron_qty: ironQty,
+                wash_price: item.wash_price,
+                iron_price: item.iron_price,
+            };
+        });
+
+        document.getElementById('modal-total').innerText = confirmTotal.toLocaleString();
+        document.getElementById('cart_data').value = JSON.stringify(activeCart);
+        applyPoints();
+    }
+
+    function applyPoints() {
+        const isUsing = document.getElementById('usePointSwitch').checked;
+        const remainingInfo = document.getElementById('modal-remaining-info');
+        let discount = 0;
+        let usedPoints = 0;
+        if (isUsing) {
+            const maxDiscount = Math.floor(currentPointsAvailable / 100);
+            discount = Math.min(maxDiscount, confirmTotal);
+            usedPoints = discount * 100;
+            const pointsLeft = currentPointsAvailable - usedPoints;
+            remainingInfo.textContent = pointsLeft >= 0 ? `เหลือ ${pointsLeft} แต้ม หลังใช้` : '';
+        } else {
+            remainingInfo.textContent = '';
+        }
+        const finalAmount = confirmTotal - discount;
+        document.getElementById('modal-total').innerText = finalAmount.toLocaleString();
+        document.getElementById('used_points').value = usedPoints;
+    }
+
+    document.getElementById('bookingForm').addEventListener('submit', function(e) {
+        e.preventDefault();
+        updateTotal();
+        if (rawTotal === 0) { alert('กรุณาเลือกรายการผ้าก่อนครับ'); return; }
+        buildConfirmModal();
+    });
+
+    function getCSRFToken() {
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                return decodeURIComponent(cookie.substring(name.length + 1));
+            }
+        }
+        return '';
+    }
+
+    function updatePointsDisplay(points) {
+        currentPointsAvailable = points;
+        document.getElementById('sidebar-points').innerText = points;
+        document.getElementById('modal-user-points').innerText = points;
+    }
+
+    function submitOrderAjax() {
+        const name = document.querySelector('input[name="name"]').value;
+        const phone = document.querySelector('input[name="phone"]').value;
+        const pickup_date = document.querySelector('input[name="pickup_date"]').value;
+        const times = document.querySelector('select[name="times"]').value;
+        const payment_method = document.getElementById('payment_method').value;
+        const used_points = parseInt(document.getElementById('used_points').value) || 0;
+
+        fetch('/api/submit-order/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: JSON.stringify({
+                name,
+                phone,
+                pickup_date,
+                times,
+                cart_data: JSON.parse(document.getElementById('cart_data').value || '{}'),
+                payment_method,
+                used_points,
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                // อัปเดตพ้อยท์
+                if (data.remaining_points !== undefined) {
+                    updatePointsDisplay(data.remaining_points);
+                    currentPointsAvailable = data.remaining_points;
+                }
+                const paymentText = payment_method === 'cash'
+                    ? 'เงินสด (ชำระหน้าร้าน)'
+                    : 'โอนเงิน / สแกน QR';
+                window.location.href = `/confirm/?order_id=${encodeURIComponent(data.order_id)}&payment_method=${encodeURIComponent(paymentText)}`;
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถสั่งได้'));
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        });
+    }
+
+    function resetCart() {
+        rawTotal = 0;
+        Object.keys(cart).forEach(key => {
+            cart[key].qty = 0;
+            const qtyElement = document.getElementById('qty-' + key);
+            if (qtyElement) qtyElement.innerText = 0;
+        });
+        document.getElementById('grand-total').innerText = '0';
+        document.getElementById('cart_data').value = '{}';
+    }
+
+    function selectPayment(method) {
+        document.getElementById('payment_method').value = method;
+        const btnCash = document.getElementById('btn-cash');
+        const btnQr = document.getElementById('btn-qr');
+        if(method === 'cash') {
+            btnCash.style.backgroundColor = '#4facfe'; btnCash.classList.add('text-white');
+            btnQr.style.backgroundColor = ''; btnQr.classList.remove('text-white');
+            document.getElementById('qr-section').classList.add('d-none');
+        } else {
+            btnQr.style.backgroundColor = '#17a2b8'; btnQr.classList.add('text-white');
+            btnCash.style.backgroundColor = ''; btnCash.classList.remove('text-white');
+            document.getElementById('qr-section').classList.remove('d-none');
+        }
+    }
+
+    // 🟢 แก้ไขตรงนี้: ท่ามาตรฐานในการ Submit ฟอร์ม 🟢
+    function finalSubmit() {
+        submitOrderAjax();
+    }
+
+    function fetchCurrentPoints() {
+        fetch('/api/current-points/')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success' && typeof data.points === 'number') {
+                    updatePointsDisplay(data.points);
+                    currentPointsAvailable = data.points;
+                }
+            })
+            .catch(error => console.error('Error fetching current points:', error));
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        document.getElementById('pickup_date').valueAsDate = new Date();
+        fetchCurrentPoints();
+        setInterval(fetchCurrentPoints, 5000);
+    });
+
+    window.addEventListener('pageshow', (event) => {
+        const perfEntries = performance.getEntriesByType('navigation');
+        const navigationType = perfEntries.length ? perfEntries[0].type : null;
+        if (event.persisted || navigationType === 'back_forward') {
+            fetchCurrentPoints();
+        }
+    });
+</script>
+</body>
+</html>

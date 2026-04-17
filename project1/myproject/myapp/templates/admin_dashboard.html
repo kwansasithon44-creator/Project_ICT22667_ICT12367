@@ -1,0 +1,1044 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ร้านสะดวกซักรีด — Admin Midnight Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@300;400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+<style>
+    :root {
+        --bg: #0f172a; --surface: #1e293b; --surface2: #334155; --border: #334155;
+        --accent: #38bdf8; --accent2: #0ea5e9; --accent3: #ef4444; --accent4: #fbbf24;
+        --text: #f1f5f9; --text2: #94a3b8; --radius: 12px;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+        background: var(--bg); color: var(--text);
+        font-family: 'Noto Sans Thai', sans-serif;
+        min-height: 100vh; display: flex; overflow-x: hidden;
+    }
+    /* SIDEBAR */
+    .sidebar { width: 240px; background: rgba(30, 41, 59, 0.95); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: fixed; height: 100vh; z-index: 100; }
+    .logo { padding: 28px 24px; border-bottom: 1px solid var(--border); }
+    .logo-mark { font-family: 'DM Serif Display', serif; font-size: 26px; color: var(--accent); }
+    .nav { flex: 1; padding: 16px 12px; }
+    .nav-item { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 8px; cursor: pointer; color: var(--text2); font-size: 14px; transition: 0.2s; margin-bottom: 4px; text-decoration: none; }
+    .nav-item:hover, .nav-item.active { background: rgba(56, 189, 248, 0.1); color: var(--accent); }
+
+    /* MAIN */
+    .main { margin-left: 240px; flex: 1; padding: 32px; position: relative; }
+    .topbar { position: sticky; top: 0; background: rgba(15, 23, 42, 0.8); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 16px 32px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; z-index: 50; margin: -32px -32px 32px -32px; }
+    
+    /* STATS */
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 32px; }
+    .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; position: relative; }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; }
+    .stat-card:nth-child(1)::before { background: var(--accent); }
+    .stat-card:nth-child(2)::before { background: var(--accent2); }
+    .stat-card:nth-child(3)::before { background: var(--accent4); }
+    .stat-card:nth-child(4)::before { background: #22c55e; }
+    .stat-label { font-size: 12px; color: var(--text2); text-transform: uppercase; margin-bottom: 8px; }
+    .stat-value { font-size: 32px; font-weight: 700; color: var(--text); }
+    
+    /* TABLE */
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 24px; }
+    .card-header { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    table { width: 100%; border-collapse: collapse; }
+    th { padding: 12px 16px; text-align: left; font-size: 11px; color: var(--text2); text-transform: uppercase; border-bottom: 1px solid var(--border); }
+    td { padding: 14px 16px; font-size: 13px; border-bottom: 1px solid var(--border); color: var(--text); }
+    
+    /* BADGE */
+    .badge { padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-received { background: rgba(251, 191, 36, 0.1); color: var(--accent4); }
+    .badge-washing { background: rgba(56, 189, 248, 0.1); color: var(--accent); }
+    .badge-ready { background: rgba(34, 197, 94, 0.1); color: #4ade80; }
+    .badge-delivered { background: rgba(34, 197, 94, 0.15); color: #22c55e; }
+    .badge-cancelled { background: rgba(239, 68, 68, 0.1); color: #fca5a5; }
+
+    .btn { padding: 6px 12px; border-radius: 6px; cursor: pointer; border: none; font-size: 12px; transition: 0.2s; font-family: inherit; }
+    .btn-primary { background: var(--accent); color: var(--bg); font-weight: 600; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .search-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+    .search-input { width: 100%; min-width: 160px; max-width: 280px; background: var(--surface2); border: 1px solid var(--border); color: var(--text); border-radius: 8px; padding: 10px 12px; }
+    .history-row { cursor: pointer; transition: background 0.2s ease; }
+    .history-row:hover { background: rgba(255,255,255,0.06); }
+    .card-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+
+    /* CUSTOMER ENHANCED CARD */
+    .customer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .customer-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; display: flex; gap: 15px; align-items: flex-start; transition: 0.3s; }
+    .customer-card:hover { border-color: var(--accent); transform: translateY(-3px); }
+    .cust-avatar { width: 50px; height: 50px; background: linear-gradient(135deg, var(--accent), var(--accent2)); border-radius: 12px; display: flex; align-items: center; justify-content: center; color: var(--bg); font-size: 20px; font-weight: 700; flex-shrink: 0; }
+    
+    .cust-info { flex: 1; }
+    .cust-name { font-weight: 600; font-size: 16px; color: var(--text); margin-bottom: 4px; }
+    .cust-phone { font-size: 13px; color: var(--text2); display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+    
+    .cust-points-badge { 
+        background: rgba(251, 191, 36, 0.1); 
+        color: var(--accent4); 
+        padding: 4px 10px; 
+        border-radius: 8px; 
+        font-size: 12px; 
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        border: 1px solid rgba(251, 191, 36, 0.2);
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* MODAL STYLES */
+    .modal-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.6); z-index: 999; align-items: center; justify-content: center; }
+    .modal-overlay.active { display: flex; }
+    .modal-box { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; max-width: 900px; max-height: 90vh; overflow-y: auto; width: 90%; }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 15px; }
+    .modal-title { font-size: 20px; font-weight: 700; color: var(--text); }
+    .modal-close { background: none; border: none; color: var(--text2); font-size: 24px; cursor: pointer; }
+    .form-group { margin-bottom: 16px; }
+    .form-label { display: block; font-size: 12px; font-weight: 600; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; }
+    .form-input, .form-select { width: 100%; padding: 10px 12px; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; color: var(--text); font-family: inherit; font-size: 13px; }
+    .form-input:focus, .form-select:focus { outline: none; border-color: var(--accent); }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .qty-btn { width: 32px; height: 32px; background: var(--accent); color: var(--bg); border: none; border-radius: 4px; cursor: pointer; font-weight: 600; }
+    .items-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+    .item-row { background: var(--surface2); border-radius: 8px; padding: 12px; border: 1px solid var(--border); }
+    .item-name { font-weight: 600; color: var(--text); margin-bottom: 8px; }
+    .item-price-info { font-size: 11px; color: var(--text2); margin-bottom: 8px; }
+    .qty-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+    .qty-label { font-size: 11px; color: var(--text2); }
+    .qty-input { width: 100%; }
+    .summary-area { background: var(--surface2); border-radius: 8px; padding: 16px; margin-bottom: 20px; border: 1px solid var(--border); }
+    .summary-title { font-weight: 600; color: var(--text); margin-bottom: 10px; }
+    .summary-item { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 4px; }
+    .summary-total { display: flex; justify-content: space-between; font-weight: 700; font-size: 16px; color: var(--accent); margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+    .modal-footer { display: flex; gap: 10px; justify-content: flex-end; }
+    .btn-secondary { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+    .btn-submit { background: #22c55e; color: #fff; }
+    .btn-cancel-mini { background: rgba(239, 68, 68, 0.15); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.2); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 11px; font-weight: 600; transition: 0.2s; font-family: inherit; }
+    .btn-cancel-mini:hover { background: rgba(239, 68, 68, 0.25); }
+</style>
+</head>
+<body>
+
+<aside class="sidebar">
+    <div class="logo"><div class="logo-mark">ร้านสะดวกซักรีด</div></div>
+    <nav class="nav">
+        <a href="#" class="nav-item active" data-tab="dashboard" onclick="showTab(event, 'dashboard')"><i class="fa-solid fa-chart-pie"></i> แดชบอร์ด</a>
+        <a href="#" class="nav-item" data-tab="orders" onclick="showTab(event, 'orders')"><i class="fa-solid fa-clock-rotate-left"></i> ประวัติการซักสำเร็จ</a>
+        <a href="#" class="nav-item" data-tab="customers" onclick="showTab(event, 'customers')"><i class="fa-solid fa-users"></i> ข้อมูลลูกค้า & พ้อยท์</a>
+    </nav>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <span class="page-title" id="pageTitle">ภาพรวมระบบ</span>
+        <div style="display: flex; gap: 10px;">
+            <button class="btn btn-primary" onclick="openNewOrderModal()">+ เพิ่มผ้าใหม่</button>
+            <button class="btn btn-primary" onclick="refreshAdminData()">รีเฟรชข้อมูล</button>
+        </div>
+    </header>
+
+    <section id="dashboard" class="section active">
+        <div class="stats-grid">
+            <div class="stat-card"><div class="stat-label">งานใหม่วันนี้</div><div id="stat-total-orders" class="stat-value">{{ total_orders }}</div></div>
+            <div class="stat-card"><div class="stat-label">กำลังดำเนินการ</div><div id="stat-washing-count" class="stat-value">{{ washing_count }}</div></div>
+            <div class="stat-card"><div class="stat-label">รอรับผ้าคืน</div><div id="stat-ready-count" class="stat-value">{{ ready_count }}</div></div>
+            <div class="stat-card"><div class="stat-label">รายรับทั้งหมด</div><div id="stat-total-revenue" class="stat-value" style="color:#22c55e">{{ total_revenue }}฿</div></div>
+        </div>
+
+        <div class="card">
+            <div class="card-header"><span style="font-weight: 600;">⚡ งานที่ต้องดำเนินการ (Current Tasks)</span></div>
+           <table>
+    <thead>
+        <tr><th>รหัส</th><th>ลูกค้า</th><th>เบอร์</th><th>รายการ</th><th>วันนัดรับ</th><th>สถานะ</th><th>ราคารวม</th><th>จัดการ</th></tr>
+    </thead>
+    <tbody id="current-tasks-body">
+        <tr><td colspan="8" style="text-align:center; padding:40px; color:var(--text2)">กำลังโหลดข้อมูลจาก SQL Server...</td></tr>
+    </tbody>
+</table>
+        </div>
+    </section>
+
+    <section id="orders" class="section">
+        <div class="card">
+            <div class="card-header">
+                <div style="display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:center; width:100%;">
+                    <span style="font-weight: 600;">✅ ประวัติออเดอร์ที่ซักเสร็จและรับเงินแล้ว</span>
+                    <div class="search-row">
+                        <input id="orderSearchInput" type="text" class="search-input" placeholder="ค้นหาเลขออเดอร์ / ชื่อลูกค้า" oninput="filterDeliveredOrders()">
+                        <button class="btn btn-primary" type="button" onclick="filterDeliveredOrders()">ค้นหา</button>
+                        <button class="btn btn-secondary" type="button" onclick="resetDeliveredSearch()">รีเซ็ต</button>
+                    </div>
+                </div>
+            </div>
+            <table>
+                <thead>
+    <tr>
+        <th>รหัสออเดอร์</th>
+        <th>รหัสลูกค้า</th>
+        <th>วันที่ออเดอร์</th>
+        <th>วันนัดรับ</th>
+        <th>ราคารวม</th>
+        <th>สถานะ</th>
+    </tr>
+</thead>
+
+<tbody id="delivered-history-body">
+    <tr>
+        <td colspan="6" style="text-align:center; padding:40px;">
+            กำลังโหลดประวัติการส่งมอบผ้า...
+        </td>
+    </tr>
+</tbody>
+
+            </table>
+            <div style="display:flex; justify-content:flex-end; padding: 16px; gap:10px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-danger" onclick="clearDeliveredHistory()">ล้างประวัติ</button>
+            </div>
+        </div>
+    </section>
+
+    <div id="orderDetailModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 class="modal-title">รายละเอียดออเดอร์</h3>
+                <button class="modal-close" onclick="closeOrderDetailModal()">×</button>
+            </div>
+            <div class="form-group">
+                <div class="form-label">รหัสออเดอร์</div>
+                <div id="detailOrderId" style="padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);"></div>
+            </div>
+            <div class="form-group">
+                <div class="form-label">ชื่อลูกค้า</div>
+                <div id="detailCustomerName" style="padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);"></div>
+            </div>
+            <div class="form-group">
+                <div class="form-label">เบอร์โทร</div>
+                <div id="detailPhone" style="padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);"></div>
+            </div>
+            <div class="form-group">
+                <div class="form-label">รายการผ้า</div>
+                <div id="detailItemSummary" style="padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: 13px; white-space: pre-wrap;"></div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <div class="form-label">เสร็จสิ้นเมื่อ</div>
+                    <div id="detailPickupDate" style="padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);"></div>
+                </div>
+                <div class="form-group">
+                    <div class="form-label">ยอดชำระ</div>
+                    <div id="detailTotalPrice" style="padding: 12px 14px; background: var(--surface2); border: 1px solid var(--border); border-radius: 8px; color: var(--text);"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeOrderDetailModal()">ปิด</button>
+            </div>
+        </div>
+    </div>
+
+    <section id="customers" class="section">
+    <div id="customer-loyalty-grid" class="customer-grid">
+        <div style="grid-column: 1/-1; text-align: center; padding: 50px;">
+            กำลังดึงข้อมูลจาก SQL Server...
+        </div>
+    </div>
+</section>
+
+    <!-- MODAL FOR NEW ORDER -->
+    <div id="newOrderModal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3 class="modal-title">เพิ่มผ้าใหม่ (Admin Order)</h3>
+                <button class="modal-close" onclick="closeNewOrderModal()">×</button>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">ชื่อลูกค้า</label>
+                    <input type="text" id="admin-order-name" class="form-input" placeholder="ชื่อลูกค้า">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">เบอร์โทรศัพท์</label>
+                    <input type="tel" id="admin-order-phone" class="form-input" placeholder="08x-xxx-xxxx">
+                </div>
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label">วันที่นัดรับผ้า</label>
+                    <input type="date" id="admin-order-date" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">เวลา</label>
+                    <select id="admin-order-time" class="form-select">
+                        <option>10:00 น.</option>
+                        <option>12:00 น.</option>
+                        <option>14:00 น.</option>
+                        <option>16:00 น.</option>
+                    </select>
+                </div>
+            </div>
+
+            <label class="form-label" style="margin-top: 20px;">เลือกรายการจ้าง</label>
+            <div class="items-grid" id="admin-items-grid"></div>
+
+            <div class="summary-area">
+                <div class="summary-title">สรุปราคา</div>
+                <div id="admin-summary-items"></div>
+                <div class="summary-total">
+                    <span>รวมทั้งสิ้น</span>
+                    <span id="admin-order-total">0฿</span>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeNewOrderModal()">ยกเลิก</button>
+                <button class="btn btn-primary btn-submit" onclick="submitAdminOrder()">ยืนยันการสั่ง</button>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    // ===== ITEM DATA FOR ADMIN ORDERS =====
+    const itemsDataAdmin = {
+        'general_cloth': { name: 'ผ้าทั่วไป (เหมา)', wash_price: 4, iron_price: 10, is_gram: true },
+        'blanket': { name: 'ผ้านวม / ผ้าห่ม', wash_price: 6, iron_price: 0, is_gram: true },
+        'tshirt': { name: 'เสื้อยืด', wash_price: 10, iron_price: 15 },
+        'white_shirt': { name: 'เสื้อเชิ้ต', wash_price: 15, iron_price: 20 },
+        'coat': { name: 'เสื้อโค้ท', wash_price: 25, iron_price: 30 },
+        'shorts': { name: 'กางเกงขาสั้น', wash_price: 10, iron_price: 15 },
+        'jeans': { name: 'กางเกงขายาว', wash_price: 15, iron_price: 20 },
+        'suit': { name: 'ชุดสูท', wash_price: 150, iron_price: 180 },
+        'dress': { name: 'ชุดเดรส', wash_price: 50, iron_price: 60 },
+        'curtain': { name: 'ผ้าม่าน', wash_price: 100, iron_price: 120 },
+        'socks': { name: 'ถุงเท้า', wash_price: 5, iron_price: 5 },
+    };
+    let adminOrderCart = {};
+
+    function openNewOrderModal() {
+        adminOrderCart = {};
+        document.getElementById('admin-order-name').value = '';
+        document.getElementById('admin-order-phone').value = '';
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('admin-order-date').value = today;
+        document.getElementById('admin-order-time').value = '10:00 น.';
+        
+        // Build items grid
+        const grid = document.getElementById('admin-items-grid');
+        grid.innerHTML = '';
+        Object.keys(itemsDataAdmin).forEach(key => {
+            const item = itemsDataAdmin[key];
+            const quantityLabel = item.is_gram ? 'น้ำหนัก (กรัม)' : 'จำนวน';
+            const washLabel = item.is_gram ? 'ซัก (กรัม)' : 'ซัก';
+            const ironLabel = item.is_gram ? 'ซักรีด (กรัม)' : 'ซักรีด';
+            grid.innerHTML += `
+                <div class="item-row">
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-price-info">ซัก ${item.wash_price}฿${item.is_gram ? '/กรัม' : ''} / รีด ${item.iron_price}฿${item.is_gram ? '/กรัม' : ''}</div>
+                    <div class="qty-control">
+                        <label class="qty-label">${quantityLabel}</label>
+                        <input type="number" id="sum-qty-${key}" class="form-input qty-input" min="0" value="0" onchange="updateAdminTotal()">
+                    </div>
+                    <div class="qty-control">
+                        <label class="qty-label">${washLabel}</label>
+                        <input type="number" id="admin-wash-${key}" class="form-input qty-input" min="0" value="0" onchange="updateAdminTotal()" disabled>
+                    </div>
+                    <div class="qty-control">
+                        <label class="qty-label">${ironLabel}</label>
+                        <input type="number" id="admin-iron-${key}" class="form-input qty-input" min="0" value="0" onchange="updateAdminTotal()" disabled>
+                    </div>
+                </div>
+            `;
+        });
+        
+        document.getElementById('newOrderModal').classList.add('active');
+        updateAdminTotal();
+    }
+
+    function closeNewOrderModal() {
+        document.getElementById('newOrderModal').classList.remove('active');
+    }
+
+    function updateAdminTotal() {
+        adminOrderCart = {};
+        let total = 0;
+        let summaryHTML = '';
+
+        Object.keys(itemsDataAdmin).forEach(key => {
+            const item = itemsDataAdmin[key];
+            const totalQty = parseInt(document.getElementById(`sum-qty-${key}`).value) || 0;
+            if (totalQty === 0) return;
+
+            const washInput = document.getElementById(`admin-wash-${key}`);
+            const ironInput = document.getElementById(`admin-iron-${key}`);
+            
+            washInput.disabled = false;
+            ironInput.disabled = false;
+            washInput.max = totalQty;
+            ironInput.max = totalQty;
+
+            let washQty = parseInt(washInput.value) || 0;
+            let ironQty = parseInt(ironInput.value) || 0;
+
+            if (washQty + ironQty !== totalQty) {
+                if (washQty === 0 && ironQty === 0) {
+                    washQty = totalQty;
+                    ironQty = 0;
+                } else {
+                    ironQty = Math.max(0, totalQty - washQty);
+                }
+                washInput.value = washQty;
+                ironInput.value = ironQty;
+            }
+
+            const itemTotal = washQty * item.wash_price + ironQty * item.iron_price;
+            total += itemTotal;
+            adminOrderCart[key] = {
+                name: item.name,
+                qty: totalQty,
+                wash_qty: washQty,
+                iron_qty: ironQty,
+                wash_price: item.wash_price,
+                iron_price: item.iron_price,
+            };
+
+            const unitLabel = item.is_gram ? 'กรัม' : 'ตัว';
+            summaryHTML += `
+                <div class="summary-item">
+                    <span>${item.name} (${totalQty} ${unitLabel} | ซัก ${washQty}, รีด ${ironQty})</span>
+                    <span>${itemTotal}฿</span>
+                </div>
+            `;
+        });
+
+        document.getElementById('admin-summary-items').innerHTML = summaryHTML || '<p style="color: var(--text2); font-size: 12px;">ยังไม่มีรายการ</p>';
+        document.getElementById('admin-order-total').textContent = total + '฿';
+    }
+
+    function submitAdminOrder() {
+        const name = document.getElementById('admin-order-name').value.trim();
+        const phone = document.getElementById('admin-order-phone').value.trim();
+        const pickup_date = document.getElementById('admin-order-date').value;
+        const times = document.getElementById('admin-order-time').value;
+
+        if (!name || !phone || !pickup_date) {
+            alert('กรุณากรอกข้อมูลลูกค้าให้ครบ');
+            return;
+        }
+
+        if (Object.keys(adminOrderCart).length === 0) {
+            alert('กรุณาเลือกรายการผ้าก่อน');
+            return;
+        }
+
+        fetch('/api/submit-order/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: JSON.stringify({
+                name,
+                phone,
+                pickup_date,
+                times,
+                cart_data: adminOrderCart,
+                payment_method: 'cash',
+                used_points: 0,
+            })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('สร้างออร์เดอร์สำเร็จ: ' + data.order_id);
+                closeNewOrderModal();
+                pollOrders();
+                const activeTab = document.querySelector('.nav-item.active')?.dataset.tab || 'dashboard';
+                if (window.location.hash !== `#${activeTab}`) {
+                    window.location.hash = activeTab;
+                }
+                window.location.reload();
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถสร้างออร์เดอร์ได้'));
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        });
+    }
+
+    function getCSRFToken() {
+        const name = 'csrftoken';
+        const cookies = document.cookie.split(';');
+        for (let cookie of cookies) {
+            cookie = cookie.trim();
+            if (cookie.startsWith(name + '=')) {
+                return decodeURIComponent(cookie.substring(name.length + 1));
+            }
+        }
+        return '';
+    }
+
+    function saveActiveTab(id) {
+        localStorage.setItem('adminActiveTab', id);
+    }
+
+    function activateTab(id) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+        const section = document.getElementById(id);
+        const navItem = document.querySelector(`.nav-item[data-tab="${id}"]`);
+        if (!section || !navItem) {
+            id = 'dashboard';
+        }
+
+        const activeSection = document.getElementById(id);
+        if (activeSection) activeSection.classList.add('active');
+
+        const activeNavItem = document.querySelector(`.nav-item[data-tab="${id}"]`);
+        if (activeNavItem) activeNavItem.classList.add('active');
+
+        const titles = { 'dashboard': 'ภาพรวมระบบ', 'orders': 'ประวัติงานที่สำเร็จ', 'customers': 'ฐานข้อมูลลูกค้า & พ้อยท์' };
+        const title = titles[id] || titles['dashboard'];
+        document.getElementById('pageTitle').textContent = title;
+        saveActiveTab(id);
+    }
+
+    function restoreActiveTab() {
+        let activeTab = window.location.hash ? window.location.hash.substring(1) : null;
+        if (!activeTab) {
+            activeTab = localStorage.getItem('adminActiveTab');
+        }
+        if (!activeTab) return;
+        activateTab(activeTab);
+    }
+
+    function refreshAdminData() {
+        const activeTab = document.querySelector('.nav-item.active')?.dataset.tab || 'dashboard';
+        localStorage.setItem('adminActiveTab', activeTab);
+        if (window.location.hash !== `#${activeTab}`) {
+            window.location.hash = activeTab;
+        }
+        window.location.reload();
+    }
+
+    function showTab(evt, id) {
+        if (evt && evt.preventDefault) evt.preventDefault();
+        window.location.hash = id;
+        activateTab(id);
+    }
+
+    document.addEventListener('DOMContentLoaded', restoreActiveTab);
+
+    function parseNumberFromText(text) {
+        return parseInt(text.replace(/[^0-9]/g, '')) || 0;
+    }
+
+    function updateStatValue(id, delta) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const current = parseNumberFromText(el.innerText);
+        el.innerText = current + delta;
+    }
+
+    function updateRevenue(amount) {
+        const el = document.getElementById('stat-total-revenue');
+        if (!el) return;
+        const current = parseNumberFromText(el.innerText);
+        el.innerText = `${current + amount}฿`;
+    }
+
+    window.changeStatus = function(pk, newStatus) {
+        fetch('/update-status/', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: pk, status: newStatus })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                const statusCell = document.getElementById(`order-status-${pk}`);
+                const actionCell = document.getElementById(`order-action-${pk}`);
+                const row = document.getElementById(`order-row-${pk}`);
+
+                if (newStatus === 'washing') {
+                    if (statusCell) {
+                        statusCell.innerHTML = `<span class="badge badge-washing">กำลังซัก</span>`;
+                    }
+                    if (actionCell) {
+                        actionCell.innerHTML = `<button class="btn" type="button" style="background:var(--accent4)" onclick="changeStatus('${pk}', 'ready')">ซักเสร็จ</button>`;
+                    }
+                    updateStatValue('stat-washing-count', 1);
+                } else if (newStatus === 'ready') {
+                    if (statusCell) {
+                        statusCell.innerHTML = `<span class="badge badge-ready">พร้อมส่ง</span>`;
+                    }
+                    if (actionCell) {
+                        actionCell.innerHTML = `<button class="btn" type="button" style="background:#22c55e; color:#fff" onclick="changeStatus('${pk}', 'delivered')">ส่งของ/รับเงิน</button>`;
+                    }
+                    updateStatValue('stat-washing-count', -1);
+                    updateStatValue('stat-ready-count', 1);
+                } else if (newStatus === 'delivered') {
+                    let totalPriceValue = 0;
+                    if (row) {
+                        totalPriceValue = parseNumberFromText(row.querySelector('td:nth-child(6)').innerText);
+                        row.remove();
+                    }
+
+                    const deliveredRow = document.createElement('tr');
+                    const orderId = row ? row.querySelector('td:nth-child(1)').innerText : '';
+                    const customerName = row ? row.querySelector('td:nth-child(2)').innerText : '';
+                    const phone = row ? row.dataset.phone || row.querySelector('td:nth-child(3)').innerText : '';
+                    const itemSummary = row ? row.dataset.itemSummary : '';
+                    const pickupInfo = row ? row.querySelector('td:nth-child(5)').innerText : '';
+                    const totalPrice = row ? row.querySelector('td:nth-child(7)').innerText : '';
+
+                    deliveredRow.className = 'history-row';
+                    deliveredRow.dataset.orderId = orderId;
+                    deliveredRow.dataset.customerName = customerName;
+                    deliveredRow.dataset.phone = phone;
+                    deliveredRow.dataset.itemSummary = itemSummary;
+                    deliveredRow.dataset.pickupDate = pickupInfo;
+                    deliveredRow.dataset.totalPrice = totalPrice.replace(/[^0-9]/g, '');
+                    deliveredRow.onclick = function() { openOrderDetailModal(this); };
+                    deliveredRow.innerHTML = `
+                        <td style="color:var(--accent); font-weight: 600;">${orderId}</td>
+                        <td>${customerName}</td>
+                        <td style="font-size: 12px; color:var(--text2);">${phone || '-'}</td>
+                        <td style="font-size: 12px; color:var(--text2); max-width: 240px; white-space: normal;">${itemSummary}</td>
+                        <td style="font-size: 11px; color:var(--text2)">${pickupInfo}</td>
+                        <td><span class="badge badge-delivered">📦 จบงาน/รับเงินแล้ว</span></td>
+                        <td style="font-weight: 700; color:#22c55e">${totalPrice}</td>
+                    `;
+                    const ordersTableBody = document.querySelector('#orders table tbody');
+                    if (ordersTableBody) ordersTableBody.prepend(deliveredRow);
+
+                    updateStatValue('stat-total-orders', -1);
+                    updateStatValue('stat-ready-count', -1);
+                    updateRevenue(totalPriceValue);
+                }
+
+                if (data.customer_id && data.customer_points !== undefined) {
+                    const pointsElement = document.getElementById(`customer-points-${data.customer_id}`);
+                    if (pointsElement) {
+                        pointsElement.textContent = `${data.customer_points} พ้อยท์`;
+                    }
+                }
+            } else {
+                console.error('Update failed', data.message || data);
+            }
+        })
+        .catch(error => console.error('Error updating order status:', error));
+    }
+
+    function cancelOrderConfirm(orderId, orderNo) {
+        const confirmMsg = `ยืนยันการยกเลิกรายการ\n${orderNo}\n\nหากยกเลิกแล้ว ลูกค้าจะไม่ได้รับพ้อยท์`;
+        if (!confirm(confirmMsg)) return;
+        cancelOrder(orderId, orderNo);
+    }
+
+    function cancelOrder(orderId, orderNo) {
+        const csrfToken = getCSRFToken();
+        fetch('/cancel-order/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken,
+            },
+            body: JSON.stringify({ id: orderId }),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert('ยกเลิกรายการสำเร็จ');
+                const row = document.getElementById(`order-row-${orderId}`);
+                if (row) {
+                    row.style.opacity = '0.5';
+                    row.style.textDecoration = 'line-through';
+                    const actionCell = document.getElementById(`order-action-${orderId}`);
+                    if (actionCell) {
+                        actionCell.innerHTML = '<span style="color:var(--accent3)">❌ ยกเลิกแล้ว</span>';
+                    }
+                    const statusCell = document.getElementById(`order-status-${orderId}`);
+                    if (statusCell) {
+                        statusCell.innerHTML = '<span class="badge badge-cancelled">ยกเลิก</span>';
+                    }
+                }
+                pollOrders();
+            } else {
+                alert('เกิดข้อผิดพลาด: ' + (data.message || 'ไม่สามารถยกเลิกได้'));
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        });
+    }
+
+
+    function filterDeliveredOrders() {
+        const query = document.getElementById('orderSearchInput').value.trim().toLowerCase();
+        const rows = document.querySelectorAll('#orders table tbody tr.history-row');
+
+        rows.forEach(row => {
+            const orderId = row.dataset.orderId.toLowerCase();
+            const customerName = row.dataset.customerName.toLowerCase();
+            const phone = (row.dataset.phone || '').toLowerCase();
+            const itemSummary = row.dataset.itemSummary.toLowerCase();
+            const match = !query || orderId.includes(query) || customerName.includes(query) || phone.includes(query) || itemSummary.includes(query);
+            row.style.display = match ? '' : 'none';
+        });
+    }
+
+    function resetDeliveredSearch() {
+        document.getElementById('orderSearchInput').value = '';
+        filterDeliveredOrders();
+        document.getElementById('orderSearchInput').focus();
+    }
+
+    function openOrderDetailModal(row) {
+        if (!row) return;
+        document.getElementById('detailOrderId').textContent = row.dataset.orderId || 'ไม่ระบุ';
+        document.getElementById('detailCustomerName').textContent = row.dataset.customerName || 'ไม่ระบุ';
+        document.getElementById('detailPhone').textContent = row.dataset.phone || '-';
+        document.getElementById('detailItemSummary').textContent = row.dataset.itemSummary || '-';
+        document.getElementById('detailPickupDate').textContent = row.dataset.pickupDate || '-';
+        const totalText = row.dataset.totalPrice ? `${row.dataset.totalPrice}฿` : '-';
+        document.getElementById('detailTotalPrice').textContent = totalText;
+        document.getElementById('orderDetailModal').classList.add('active');
+    }
+
+    function closeOrderDetailModal() {
+        document.getElementById('orderDetailModal').classList.remove('active');
+    }
+
+    function clearDeliveredHistory() {
+        const confirmed = confirm('คุณแน่ใจหรือไม่ว่าต้องการล้างประวัติการซักสำเร็จทั้งหมด?\nรายการที่ลบแล้วไม่สามารถกู้คืนได้');
+        if (!confirmed) return;
+
+        fetch('/api/clear-history/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCSRFToken(),
+            },
+            body: JSON.stringify({}),
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.status === 'success') {
+                alert(`ล้างประวัติเรียบร้อย จำนวน ${data.deleted_count} รายการ`);
+                const ordersTableBody = document.querySelector('#orders table tbody');
+                if (ordersTableBody) {
+                    ordersTableBody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:40px; color:var(--text2)">ยังไม่มีประวัติงานที่สำเร็จ</td></tr>';
+                }
+            } else {
+                alert('ไม่สามารถล้างประวัติได้: ' + (data.message || 'เกิดข้อผิดพลาด'));
+            }
+        })
+        .catch(error => {
+            console.error(error);
+            alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+        });
+    }
+
+    setInterval(refreshCustomerPoints, 3000);
+    refreshCustomerPoints();
+
+    function pollOrders() {
+        fetch('/api/orders/')
+            .then(response => response.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    const orders = data.orders;
+                    const tbody = document.querySelector('#dashboard table tbody');
+                    if (!tbody) return;
+
+                    // Clear existing rows
+                    tbody.innerHTML = '';
+
+                    const activeOrders = orders.filter(o => o.status !== 'delivered');
+                    if (activeOrders.length === 0) {
+                        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:40px; color:var(--text2)">ไม่มีงานค้างในขณะนี้</td></tr>';
+                    } else {
+                        activeOrders.forEach(order => {
+                            const row = document.createElement('tr');
+                            row.id = `order-row-${order.id}`;
+                            row.dataset.itemSummary = order.item_summary || '';
+                            row.dataset.phone = order.phone || '';
+                            row.innerHTML = `
+                                <td style="color:var(--accent); font-weight: 600;">${order.order_id}</td>
+                                <td>${order.customer_name}</td>
+                                <td style="font-size: 12px; color:var(--text2);">${order.phone || '-'}</td>
+                                <td style="font-size: 12px; color:var(--text2); max-width: 240px; white-space: normal;">${order.item_summary}</td>
+                                <td style="font-size: 11px; color:var(--text2)">${order.pickup_date} (${order.times})</td>
+                                <td id="order-status-${order.id}"><span class="badge badge-${order.status}">${order.status_display}</span></td>
+                                <td style="font-weight: 700;">${order.total_price}฿</td>
+                                <td id="order-action-${order.id}">
+                                    <div style="display:flex; gap:5px; align-items:center;">
+                                        <div>
+                                            ${order.status === 'received' ? `<button type="button" class="btn btn-primary" onclick="changeStatus('${order.id}', 'washing')">เริ่มซัก</button>` :
+                                              order.status === 'washing' ? `<button type="button" class="btn" style="background:var(--accent4)" onclick="changeStatus('${order.id}', 'ready')">ซักเสร็จ</button>` :
+                                              order.status === 'ready' ? `<button type="button" class="btn" style="background:#22c55e; color:#fff" onclick="changeStatus('${order.id}', 'delivered')">ส่งของ/รับเงิน</button>` : ''}
+                                        </div>
+                                        ${order.status !== 'delivered' && order.status !== 'cancelled' ? `<button type="button" class="btn-cancel-mini" onclick="cancelOrderConfirm('${order.id}', '${order.order_id}')">ยกเลิก</button>` : ''}
+                                    </div>
+                                </td>
+                            `;
+                            tbody.appendChild(row);
+                        });
+                    }
+
+                    // Update stats
+                    const totalOrders = activeOrders.length;
+                    const washingCount = activeOrders.filter(o => o.status === 'washing').length;
+                    const readyCount = activeOrders.filter(o => o.status === 'ready').length;
+
+                    document.getElementById('stat-total-orders').innerText = totalOrders;
+                    document.getElementById('stat-washing-count').innerText = washingCount;
+                    document.getElementById('stat-ready-count').innerText = readyCount;
+                }
+            })
+            .catch(error => console.error('Error polling orders:', error));
+    }
+
+    setInterval(pollOrders, 5000);
+    pollOrders();
+</script>
+
+
+<script>
+    function updateDashboard() {
+        fetch('/api/dashboard-stats/')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    // จับคู่ ID ให้ตรงกับ HTML ของคุณ
+                    const totalOrders = document.getElementById('stat-total-orders');
+                    const washingCount = document.getElementById('stat-washing-count');
+                    const readyCount = document.getElementById('stat-ready-count');
+                    const totalRevenue = document.getElementById('stat-total-revenue');
+
+                    // ถ้าเจอกล่องข้อมูล ให้ใส่ตัวเลขจริงจาก SQL เข้าไป
+                    if (totalOrders) totalOrders.innerText = data.new_orders;
+                    if (washingCount) washingCount.innerText = data.processing;
+                    if (readyCount) readyCount.innerText = data.ready_to_pickup;
+                    if (totalRevenue) {
+                        totalRevenue.innerText = data.total_revenue.toLocaleString() + "฿";
+                    }
+                    
+                    console.log("อัปเดตตัวเลข Dashboard สำเร็จ!");
+                }
+            })
+            .catch(err => console.error("Error ดึงข้อมูล:", err));
+    }
+
+    // ทำงานทันทีที่เปิดหน้า
+    document.addEventListener('DOMContentLoaded', updateDashboard);
+</script>
+
+<script>
+    function loadOrderHistory() {
+        const tableBody = document.querySelector('#history-table-body'); // เช็กว่าใส่ id นี้ใน <tbody> หรือยัง
+        
+        fetch('/api/order-history/')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success' && data.history.length > 0) {
+                    tableBody.innerHTML = ''; // ล้างคำว่า "ไม่พบข้อมูล" ออก
+                    
+                    data.history.forEach(item => {
+                        const row = `
+                            <tr>
+                                <td>${item.order_id}</td>
+                                <td>${item.cus_id}</td>
+                                <td>${item.order_date}</td>
+                                <td>${item.pickup_date}</td>
+                                <td>${item.total_price}฿</td>
+                                <td><span class="status-done">${item.status}</span></td>
+                            </tr>
+                        `;
+                        tableBody.innerHTML += row;
+                    });
+                }
+            })
+            .catch(err => console.error("Error:", err));
+    }
+
+    document.addEventListener('DOMContentLoaded', loadOrderHistory);
+</script>
+
+<script>
+    // --- 1. ฟังก์ชันสำหรับหน้า Dashboard (งานที่ต้องดำเนินการ) ---
+    function loadCurrentTasks() {
+        const tbody = document.getElementById('current-tasks-body'); 
+        // ถ้าในหน้านี้ไม่มีตารางงานปัจจุบัน ให้จบการทำงานทันที (ไม่ Error)
+        if (!tbody) return; 
+
+        fetch('/api/orders/') 
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    tbody.innerHTML = '';
+                    data.orders.forEach(o => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td style="color:var(--accent); font-weight: 600;">${o.order_id}</td>
+                                <td>${o.customer_name}</td>
+                                <td>${o.phone}</td>
+                                <td>${o.item_summary}</td>
+                                <td>${o.pickup_date}</td>
+                                <td><span class="badge">${o.status_display}</span></td>
+                                <td style="font-weight: 700;">${o.total_price}฿</td>
+                                <td><button class="btn btn-primary">จัดการ</button></td>
+                            </tr>`;
+                    });
+                }
+            }).catch(err => console.log("Dashboard Error:", err));
+    }
+
+    // --- 2. ฟังก์ชันสำหรับหน้าประวัติ (ออเดอร์ที่รับเงินแล้ว) ---
+    function loadDeliveredHistory() {
+        const tbody = document.getElementById('delivered-history-body'); 
+        // ถ้าในหน้านี้ไม่มีตารางประวัติ ให้จบการทำงานทันที (ไม่ Error)
+        if (!tbody) return; 
+
+        fetch('/api/order-history/')
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success' && data.history.length > 0) {
+                    tbody.innerHTML = '';
+                    data.history.forEach(item => {
+                        tbody.innerHTML += `
+                            <tr>
+                                <td style="color:var(--accent); font-weight: 600;">${item.order_id}</td>
+                                <td>${item.cus_name || item.cus_id}</td>
+                                <td style="font-size: 11px;">${item.order_date}</td>
+                                <td style="font-size: 11px;">${item.pickup_date}</td>
+                                <td style="font-weight: 700;">${item.total_amount || item.total_price}฿</td>
+                                <td><span class="badge" style="background:#22c55e; color:white;">${item.status}</span></td>
+                            </tr>`;
+                    });
+                }
+            }).catch(err => console.log("History Error:", err));
+    }
+
+    // --- 3. ส่วนสั่งทำงาน (เปิดหน้าไหน ทำหน้านั้น) ---
+    document.addEventListener('DOMContentLoaded', function() {
+        loadCurrentTasks();      // พยายามโหลดงานปัจจุบัน
+        loadDeliveredHistory();  // พยายามโหลดประวัติ
+    });
+</script>
+
+<script>
+    function refreshData() {
+        // --- ส่วนที่ 1: จัดการหน้า Dashboard (งานปัจจุบัน) ---
+        const currentTbody = document.getElementById('current-tasks-body');
+        if (currentTbody) {
+            console.log("พบหน้า Dashboard: เริ่มโหลดงานปัจจุบัน...");
+            fetch('/api/orders/')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        currentTbody.innerHTML = ''; // ล้างข้อความ "กำลังโหลด"
+                        if (data.orders.length === 0) {
+                            currentTbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">ไม่มีงานค้างในขณะนี้</td></tr>';
+                            return;
+                        }
+                        data.orders.forEach(o => {
+                            currentTbody.innerHTML += `
+                                <tr>
+                                    <td style="color:var(--accent); font-weight: 600;">${o.order_id}</td>
+                                    <td>${o.customer_name || '-'}</td>
+                                    <td>${o.phone || '-'}</td>
+                                    <td>${o.item_summary || '-'}</td>
+                                    <td>${o.pickup_date || '-'}</td>
+                                    <td><span class="badge">${o.status_display}</span></td>
+                                    <td style="font-weight: 700;">${o.total_price}฿</td>
+                                    <td><button class="btn btn-primary" style="padding: 4px 8px; font-size: 12px;">จัดการ</button></td>
+                                </tr>`;
+                        });
+                    }
+                }).catch(err => console.error("Dashboard Fetch Error:", err));
+        }
+
+        // --- ส่วนที่ 2: จัดการหน้าประวัติ (งานสำเร็จ) ---
+        const historyTbody = document.getElementById('delivered-history-body');
+        if (historyTbody) {
+            console.log("พบหน้าประวัติ: เริ่มโหลดงานสำเร็จ...");
+            fetch('/api/order-history/')
+                .then(res => res.json())
+                .then(data => {
+                    if (data.status === 'success') {
+                        historyTbody.innerHTML = '';
+                        data.history.forEach(item => {
+                            historyTbody.innerHTML += `
+                                <tr>
+                                    <td style="color:var(--accent); font-weight: 600;">${item.order_id}</td>
+                                    <td>${item.cus_name || item.cus_id || '-'}</td>
+                                    <td style="font-size: 11px;">${item.order_date}</td>
+                                    <td style="font-size: 11px;">${item.pickup_date}</td>
+                                    <td style="font-weight: 700;">${item.total_amount || item.total_price}฿</td>
+                                    <td><span class="badge" style="background:#22c55e; color:white;">${item.status}</span></td>
+                                </tr>`;
+                        });
+                    }
+                }).catch(err => console.error("History Fetch Error:", err));
+        }
+    }
+
+    // สั่งให้ทำงานเมื่อโหลดหน้าเสร็จ
+    document.addEventListener('DOMContentLoaded', refreshData);
+
+    // ถ้าคุณใช้การกดเมนูข้างๆ (Sidebar) โดยไม่โหลดหน้าใหม่ 
+    // ให้ใส่คำสั่ง refreshData() ไว้ในฟังก์ชันสลับหน้าของคุณด้วยค่ะ
+</script>
+
+<script>
+    function loadLoyalty() {
+        const grid = document.getElementById('customer-loyalty-grid');
+        if (!grid) return;
+
+        fetch('/api/loyalty/') // เช็กให้ชัวร์ว่าใน urls.py ตั้งชื่อนี้
+            .then(res => res.json())
+            .then(data => {
+                if (data.status === 'success') {
+                    grid.innerHTML = ''; // ล้างข้อความ "กำลังดึงข้อมูล..." ออก
+                    
+                    data.customers.forEach(c => {
+                        // พ่นการ์ดลูกค้าออกมา
+                        grid.innerHTML += `
+                            <div class="customer-card">
+                                <div class="cust-avatar">${c.name.charAt(0).toUpperCase()}</div>
+                                <div class="cust-info">
+                                    <div class="cust-name">${c.name}</div>
+                                    <div class="cust-phone">
+                                        <i class="fa-solid fa-phone"></i> ${c.phone}
+                                    </div>
+                                    <div class="cust-points-badge">
+                                        <i class="fa-solid fa-coins"></i>
+                                        <span>${c.points} พ้อยท์</span>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                }
+            })
+            .catch(err => console.log("ยังดึงข้อมูลไม่ได้:", err));
+    }
+
+    // สั่งทำงานทันทีที่โหลดหน้าเสร็จ
+    document.addEventListener('DOMContentLoaded', loadLoyalty);
+</script>
+
+
+</body>
+</html>
